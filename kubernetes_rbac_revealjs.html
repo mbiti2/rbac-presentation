@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Kubernetes RBAC Presentation</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/reveal.js@4.5.0/dist/reveal.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/reveal.js@4.5.0/dist/theme/league.css"
+    />
+    <style>
+      :root {
+        --r-main-font: "Segoe UI", sans-serif;
+        --r-main-color: #f8f9fa;
+        --r-background-color: #212529;
+        --r-link-color: #61dafb;
+        --r-heading-color: #ffffff;
+        --r-heading-font-weight: 600;
+      }
+      pre code {
+        background-color: #2d2d2d;
+        color: #e0e0e0;
+        border-radius: 5px;
+        padding: 10px;
+        font-size: 0.9em;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 1em;
+      }
+      th,
+      td {
+        padding: 0.6em;
+        border: 1px solid #ccc;
+        text-align: center;
+      }
+      th {
+        background: #343a40;
+        color: white;
+      }
+      td {
+        background: #495057;
+        color: white;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="reveal">
+      <div class="slides">
+        <section>
+          <h1>Role-Based Access Control (RBAC)</h1>
+          <p style="font-size: 1.3em">Securing Kubernetes the Smart Way</p>
+        </section>
+
+        <section>
+          <h2>Overview</h2>
+          <p>
+            RBAC is the mechanism to regulate access to Kubernetes resources
+            using roles.
+          </p>
+          <p>
+            It defines <strong>who</strong> can perform
+            <strong>what actions</strong> on <strong>which resources</strong>.
+          </p>
+        </section>
+
+        <section>
+          <h2>Key Concepts</h2>
+          <ul>
+            <li><strong>Subjects</strong>: User, Group, ServiceAccount</li>
+            <li><strong>Verbs</strong>: get, list, create, delete, etc.</li>
+            <li><strong>Resources</strong>: pods, nodes, configmaps, etc.</li>
+            <li>
+              <strong>API Groups</strong>: "", apps, rbac.authorization.k8s.io
+            </li>
+          </ul>
+        </section>
+
+        <section>
+          <h2>RBAC Resources</h2>
+          <ul>
+            <li><strong>Role</strong>: Permissions within a namespace</li>
+            <li>
+              <strong>ClusterRole</strong>: Cluster-wide or reusable across
+              namespaces
+            </li>
+            <li>
+              <strong>RoleBinding</strong>: Binds Role to a subject in a
+              namespace
+            </li>
+            <li>
+              <strong>ClusterRoleBinding</strong>: Binds ClusterRole to subjects
+              cluster-wide
+            </li>
+          </ul>
+        </section>
+
+        <section>
+          <h2>Example: Role</h2>
+          <pre><code>apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  namespace: dev
+  name: pod-reader
+rules:
+- apiGroups: [""]
+  resources: ["pods"]
+  verbs: ["get", "list", "watch"]</code></pre>
+        </section>
+
+        <section>
+          <h2>Example: ClusterRoleBinding</h2>
+          <pre><code>kind: ClusterRoleBinding
+metadata:
+  name: cluster-admin-binding
+subjects:
+- kind: User
+  name: admin
+roleRef:
+  kind: ClusterRole
+  name: cluster-admin</code></pre>
+        </section>
+
+        <section>
+          <h2>RBAC vs ABAC vs Webhook</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Feature</th>
+                <th>RBAC</th>
+                <th>ABAC</th>
+                <th>Webhook</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Format</td>
+                <td>YAML</td>
+                <td>JSON</td>
+                <td>Webhook</td>
+              </tr>
+              <tr>
+                <td>Dynamic</td>
+                <td>Yes</td>
+                <td>No</td>
+                <td>Yes</td>
+              </tr>
+              <tr>
+                <td>Flexibility</td>
+                <td>Medium</td>
+                <td>High</td>
+                <td>Very High</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section>
+          <h2>Common Mistakes</h2>
+          <ul>
+            <li>Binding ClusterRole when Role is enough</li>
+            <li>Giving unnecessary "*" permissions</li>
+            <li>Forgetting to set apiGroup field</li>
+          </ul>
+        </section>
+
+        <section>
+          <h2>Best Practices</h2>
+          <ul>
+            <li>Follow Principle of Least Privilege (PoLP)</li>
+            <li>
+              Use RoleBindings instead of ClusterRoleBindings when possible
+            </li>
+            <li>Avoid wildcard "*" permissions</li>
+            <li>Group users logically and bind roles to groups</li>
+          </ul>
+        </section>
+
+        <section>
+          <h2>RBAC Aggregation</h2>
+          <pre><code>aggregationRule:
+  clusterRoleSelectors:
+    - matchLabels:
+        rbac.example.com/aggregate-to-monitoring: "true"</code></pre>
+        </section>
+
+        <section>
+          <h2>Testing Permissions</h2>
+          <pre><code>kubectl auth can-i list pods --as=developer1 --namespace=dev</code></pre>
+        </section>
+
+        <section>
+          <h2>Evaluation Logic</h2>
+          <ol>
+            <li>User is authenticated</li>
+            <li>System checks RoleBindings and ClusterRoleBindings</li>
+            <li>If a rule matches the request → Allow; otherwise → Deny</li>
+          </ol>
+        </section>
+
+        <section>
+          <h2>More Resources</h2>
+          <ul>
+            <li>
+              <a
+                href="https://kubernetes.io/docs/reference/access-authn-authz/rbac/"
+                >RBAC Documentation</a
+              >
+            </li>
+            <li>
+              <a
+                href="https://kubernetes.io/docs/reference/access-authn-authz/authorization/"
+                >Kubernetes Authorization</a
+              >
+            </li>
+          </ul>
+        </section>
+
+        <section>
+          <h1>Part 2: RBAC Practicals</h1>
+          <p>Hands-on Demonstration</p>
+        </section>
+
+        <section>
+          <h2>Create Namespace</h2>
+          <pre><code>kubectl create namespace dev-ns
+</code></pre>
+        </section>
+
+        <section>
+          <h2>Role: pod-reader</h2>
+          <pre><code>apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: pod-reader
+  namespace: dev-ns
+rules:
+- apiGroups: [""]
+  resources: ["pods", "pods/log"]
+  verbs: ["get", "list", "watch"]
+</code></pre>
+        </section>
+
+        <section>
+          <h2>RoleBinding: qa-user to pod-reader</h2>
+          <pre><code>apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: qa-user-pod-reader-binding
+  namespace: dev-ns
+subjects:
+- kind: User
+  name: qa-user
+  apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: Role
+  name: pod-reader
+  apiGroup: rbac.authorization.k8s.io
+</code></pre>
+        </section>
+
+        <section>
+          <h2>Role: deployment-editor</h2>
+          <pre><code>apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: deployment-editor
+  namespace: dev-ns
+rules:
+- apiGroups: ["apps"]
+  resources: ["deployments", "replicasets"]
+  verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+- apiGroups: [""]
+  resources: ["pods", "pods/log", "services"]
+  verbs: ["get", "list", "watch"]
+</code></pre>
+        </section>
+
+        <section>
+          <h2>RoleBinding: dev-user to deployment-editor</h2>
+          <pre><code>apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: dev-user-deployment-editor-binding
+  namespace: dev-ns
+subjects:
+- kind: User
+  name: dev-user
+  apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: Role
+  name: deployment-editor
+  apiGroup: rbac.authorization.k8s.io
+</code></pre>
+        </section>
+
+        <section>
+          <h2>ServiceAccount: my-app-sa</h2>
+          <pre><code>apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: my-app-sa
+  namespace: dev-ns
+</code></pre>
+        </section>
+
+        <section>
+          <h2>Role: app-permissions</h2>
+          <pre><code>apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: app-permissions
+  namespace: dev-ns
+rules:
+- apiGroups: [""]
+  resources: ["configmaps"]
+  verbs: ["get", "list", "watch"]
+- apiGroups: [""]
+  resources: ["events"]
+  verbs: ["create", "patch"]
+</code></pre>
+        </section>
+
+        <section>
+          <h2>RoleBinding: my-app-sa to app-permissions</h2>
+          <pre><code>apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: my-app-sa-binding
+  namespace: dev-ns
+subjects:
+- kind: ServiceAccount
+  name: my-app-sa
+  namespace: dev-ns
+roleRef:
+  kind: Role
+  name: app-permissions
+  apiGroup: rbac.authorization.k8s.io
+</code></pre>
+        </section>
+
+        <section>
+          <h2>ClusterRole: all-namespaces-viewer</h2>
+          <pre><code>apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: all-namespaces-viewer
+rules:
+- apiGroups: [""]
+  resources: ["pods", "nodes", "namespaces", "configmaps"]
+  verbs: ["get", "list", "watch"]
+- apiGroups: ["apps"]
+  resources: ["deployments"]
+  verbs: ["get", "list", "watch"]
+</code></pre>
+        </section>
+
+        <section>
+          <h2>ClusterRoleBinding: qa-team to all-namespaces-viewer</h2>
+          <pre><code>apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: qa-team-all-namespaces-viewer-binding
+subjects:
+- kind: Group
+  name: qa-team
+  apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: ClusterRole
+  name: all-namespaces-viewer
+  apiGroup: rbac.authorization.k8s.io
+</code></pre>
+        </section>
+
+        <section>
+          <h2>Apply RBAC Resources</h2>
+          <pre><code>kubectl apply -f role-pod-reader.yaml
+kubectl apply -f rolebinding-qa-user.yaml
+kubectl apply -f role-deployment-editor.yaml
+kubectl apply -f rolebinding-dev-user.yaml
+kubectl apply -f serviceaccount-my-app.yaml
+kubectl apply -f role-app-permissions.yaml
+kubectl apply -f rolebinding-my-app-sa.yaml
+kubectl apply -f clusterrole-all-namespaces-viewer.yaml
+kubectl apply -f clusterrolebinding-qa-group.yaml
+</code></pre>
+        </section>
+
+        <section>
+          <h2>Test RBAC Permissions</h2>
+          <ul>
+            <li>As <strong>qa-user</strong>:</li>
+          </ul>
+          <pre><code>KUBECONFIG=qa-user-kubeconfig.yaml kubectl get pods -n dev-ns
+KUBECONFIG=qa-user-kubeconfig.yaml kubectl get nodes
+</code></pre>
+          <ul>
+            <li>As <strong>dev-user</strong>:</li>
+          </ul>
+          <pre><code>KUBECONFIG=dev-user-kubeconfig.yaml kubectl create deployment my-nginx --image=nginx -n dev-ns
+KUBECONFIG=dev-user-kubeconfig.yaml kubectl get deployments,pods -n dev-ns
+</code></pre>
+          <ul>
+            <li>As <strong>ServiceAccount</strong>:</li>
+          </ul>
+          <pre><code>kubectl auth can-i get configmaps --as=system:serviceaccount:dev-ns:my-app-sa -n dev-ns
+kubectl auth can-i create events --as=system:serviceaccount:dev-ns:my-app-sa -n dev-ns
+</code></pre>
+        </section>
+      </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/reveal.js@4.5.0/dist/reveal.js"></script>
+    <script>
+      Reveal.initialize({
+        hash: true,
+        slideNumber: true,
+        transition: "fade",
+        backgroundTransition: "slide",
+      });
+    </script>
+  </body>
+</html>
